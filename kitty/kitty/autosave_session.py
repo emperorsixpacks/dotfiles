@@ -1,5 +1,5 @@
 """Kitty global watcher: continuously snapshot all OS windows/tabs/windows
-to ~/.local/state/kitty/last.kitty-session so `startup_session` can restore
+to ~/.kitty-sessions/last-autosave.kitty-session so `startup_session` can restore
 them after a reboot or crash."""
 import os
 from typing import Any
@@ -7,7 +7,7 @@ from typing import Any
 from kitty.boss import Boss
 from kitty.window import Window
 
-SESSION = os.path.expanduser('~/.local/state/kitty/last.kitty-session')
+SESSION = os.path.expanduser('~/.kitty-sessions/last-autosave.kitty-session')
 DELAY = 2.0  # debounce seconds
 _pending = False
 

@@ -72,6 +72,23 @@ stow -t ~/.config nvim
 stow -t ~/.config yazi
 ```
 
+## Desktop (Hyprland) packages
+
+Optional packages for a Hyprland desktop. They are not part of `install.sh`.
+
+| Package | What it is |
+|---------|------------|
+| `waybar` | The `carbon` waybar theme (`~/.config/waybar/themes/carbon`) |
+| `quickshell` | The [quickshell-spotify](https://github.com/emperorsixpacks/quickshell-spotify) popup, as a git submodule |
+
+```bash
+git submodule update --init          # fetch the Spotify popup
+stow -t ~/.config waybar
+stow -t ~/.config quickshell         # then run quickshell/quickshell/SpotifyApp/install.sh to wire up shell.qml
+```
+
+These expect the ML4W dotfiles layout (`~/.config/waybar/modules.json`, matugen colour files). If `~/.config/waybar` is already a symlink or directory from another setup, stow will report a conflict; copy the `carbon` folder in by hand instead.
+
 ## Key Aliases
 
 | Alias | Command |

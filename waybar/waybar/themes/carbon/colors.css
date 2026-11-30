@@ -1,0 +1,13 @@
+/*
+ * Carbon theme palette
+ */
+@define-color bg      #0d0d0f;
+@define-color bg-alt  #151518;
+@define-color border  #26262b;
+@define-color text    #c9c9d1;
+@define-color dim     #5c5c66;
+@define-color accent  #d9694a;
+@define-color green   #7fb883;
+@define-color blue    #6f8fc9;
+@define-color yellow  #d6b866;
+@define-color red     #d95f68;

@@ -1,0 +1,3 @@
+[submodule "quickshell/quickshell/SpotifyApp"]
+	path = quickshell/quickshell/SpotifyApp
+	url = https://github.com/emperorsixpacks/quickshell-spotify

@@ -1,0 +1,73 @@
+@import url("colors.css");
+
+* {
+  font-family: "JetBrainsMono Nerd Font", "FiraCode Nerd Font", "Poppins", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  border: none;
+  border-radius: 0;
+  min-height: 0;
+}
+
+window#waybar { background: transparent; color: @text; }
+
+#clock, #window, #custom-spotify, #workspaces, #connect, #system, #actions {
+  background: @bg;
+  border: 1px solid @border;
+  border-radius: 12px;
+  padding: 0 12px;
+}
+
+#clock { color: @text; }
+#window { color: @dim; }
+
+/* workspaces */
+#workspaces { padding: 0 4px; }
+#workspaces button {
+  color: @dim;
+  padding: 0 10px;
+  margin: 3px 2px;
+  border-radius: 8px;
+  background: transparent;
+  transition: all 0.2s ease;
+}
+#workspaces button:hover { background: @bg-alt; color: @text; box-shadow: none; }
+#workspaces button.active {
+  background: @bg-alt;
+  color: @accent;
+  border-bottom: 2px solid @accent;
+}
+#workspaces button.urgent { color: @red; }
+
+/* modules inside groups */
+#pulseaudio, #bluetooth, #network, #cpu, #memory, #battery,
+#custom-notif, #custom-power, #custom-cliphist, #custom-lock, #tray, #power-profiles-daemon {
+  padding: 0 8px;
+  background: transparent;
+}
+#pulseaudio { color: @text; }
+#bluetooth  { color: @blue; }
+#network    { color: @green; }
+#cpu        { color: @yellow; }
+#memory     { color: @text; }
+#battery    { color: @green; }
+#custom-notif { color: @text; }
+#custom-power { color: @red; }
+#custom-cliphist, #custom-lock { color: @dim; }
+#power-profiles-daemon { color: @text; }
+
+#pulseaudio.muted, #bluetooth.off, #network.disconnected { color: @dim; }
+#battery.warning:not(.charging) { color: @yellow; }
+#battery.critical:not(.charging) { color: @red; animation: blink 1s steps(2) infinite; }
+#battery.charging { color: @blue; }
+
+#custom-power:hover, #custom-notif:hover,
+#custom-lock:hover, #custom-cliphist:hover { color: @accent; }
+
+tooltip { background: @bg; border: 1px solid @border; border-radius: 10px; }
+tooltip label { color: @text; }
+
+@keyframes blink { to { color: @bg; background: @red; } }
+
+#custom-spotify { color: @green; }
+#custom-spotify:hover { color: @accent; }

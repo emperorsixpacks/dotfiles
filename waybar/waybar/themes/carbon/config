@@ -1,0 +1,99 @@
+{
+    // General Settings
+    "layer": "top",
+    "position": "top",
+    "spacing": 4,
+    "margin-top": 4,
+    "margin-bottom": 12,
+    // Load Modules
+    "include": [
+        "~/.config/waybar/modules.json"
+    ],
+    // Modules Left
+    "modules-left": [
+        "hyprland/workspaces",
+        "custom/spotify"
+    ],
+    // Modules Center
+    "modules-center": [
+        "hyprland/window"
+    ],
+    // Modules Right
+    "modules-right": [
+        "group/connect",
+        "group/system",
+        "clock"
+    ],
+    // Group: connectivity
+    "group/connect": {
+        "orientation": "horizontal",
+        "modules": [
+            "pulseaudio",
+            "bluetooth",
+            "network"
+        ]
+    },
+    "bluetooth": {
+        "format": "{status}",
+        "format-off": "\uf293",
+        "format-disabled": "\uf293",
+        "format-no-controller": "\uf293",
+        "interval": 30,
+        "on-click": "sleep 0.1 && ~/.config/ml4w/settings/bluetooth.sh",
+        "tooltip-format-connected": "Connected devices: {num_connections} connected",
+        "tooltip-format-enumerate-connected": "{device_alias}"
+    },
+    // Group: system status
+    "group/system": {
+        "orientation": "horizontal",
+        "modules": [
+            "cpu",
+            "memory",
+            "battery",
+            "power-profiles-daemon",
+            "tray",
+            "custom/notif",
+            "custom/cliphist"
+        ]
+    },
+    // Notification center
+    "custom/notif": {
+        "tooltip-format": "Left: Notifications\nRight: Do not disturb",
+        "format": "{icon}",
+        "format-icons": {
+            "notification": "",
+            "none": "",
+            "dnd-notification": "",
+            "dnd-none": "",
+            "inhibited-notification": "",
+            "inhibited-none": "",
+            "dnd-inhibited-notification": "",
+            "dnd-inhibited-none": ""
+        },
+        "return-type": "json",
+        "exec-if": "which swaync-client",
+        "exec": "swaync-client -swb",
+        "on-click": "swaync-client -t -sw",
+        "on-click-right": "swaync-client -d -sw",
+        "escape": true
+    },
+    // Spotify now playing (click for player + lyrics popup)
+    "custom/spotify": {
+        "exec": "playerctl -p spotify -F metadata --format '{{ artist }} - {{ title }}' 2>/dev/null",
+        "format": "\uf1bc  {}",
+        "max-length": 38,
+        "escape": true,
+        "tooltip": false,
+        "on-click": "qs ipc call spotify toggle",
+        "on-click-middle": "playerctl -p spotify play-pause",
+        "on-scroll-up": "playerctl -p spotify next",
+        "on-scroll-down": "playerctl -p spotify previous"
+    },
+    // Date and time
+    "clock": {
+        "format": "{:%a %d %b  %H:%M}",
+        "on-click": "qs ipc call calendar toggle",
+        "timezone": "",
+        "tooltip": false
+    }
+}

@@ -2,6 +2,7 @@
 to ~/.kitty-sessions/last-autosave.kitty-session so `startup_session` can restore
 them after a reboot or crash."""
 import os
+import sys
 from typing import Any
 
 from kitty.boss import Boss
@@ -12,7 +13,16 @@ DELAY = 2.0  # debounce seconds
 _pending = False
 
 
+def _is_plain_launch() -> bool:
+    # Instances started for a specific command (e.g. waybar's `kitty -e nmtui`,
+    # --class, --session) must never overwrite the saved main layout.
+    a = sys.argv[1:]
+    return not any(x in ('-e', '--class', '--app-id', '--session', '--start-as') or x.startswith(('--class=', '--session=', '--app-id=')) for x in a) and not [x for x in a if not x.startswith('-')]
+
+
 def _save(boss: Boss) -> None:
+    if not _is_plain_launch():
+        return
     from kitty.session import default_save_as_session_opts, save_as_session_part2
     from kitty.config import atomic_save
     opts = default_save_as_session_opts()

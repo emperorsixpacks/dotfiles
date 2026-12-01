@@ -21,4 +21,8 @@ sel=$(list | fzf --delimiter=$'\t' --with-nth=1 \
   --bind="ctrl-d:execute-silent(rm -f {2})+reload($(declare -f list); DIR=$DIR; list)") || exit 0
 
 path=$(cut -f2 <<<"$sel")
-exec kitten @ action goto_session "$path"
+[ -n "$path" ] || exit 0
+# `kitten @ action` re-splits its args like a shell, so quote paths (spaces!)
+if ! out=$(kitten @ action goto_session "$(printf '%q' "$path")" 2>&1); then
+  printf '\033[31mFailed to open session:\033[0m\n%s\n\nPress enter' "$out"; read -r
+fi

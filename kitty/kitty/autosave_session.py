@@ -8,7 +8,7 @@ from kitty.boss import Boss
 from kitty.window import Window
 
 SESSION = os.path.expanduser('~/.kitty-sessions/last-autosave.kitty-session')
-DELAY = 2.0  # debounce seconds
+DELAY = 6.0  # debounce seconds; long enough that closing kitty never overwrites the last good snapshot
 _pending = False
 
 
@@ -59,10 +59,6 @@ def on_load(boss: Boss, data: dict[str, Any]) -> None:
 
 
 def on_focus_change(boss: Boss, window: Window, data: dict[str, Any]) -> None:
-    _schedule(boss)
-
-
-def on_close(boss: Boss, window: Window, data: dict[str, Any]) -> None:
     _schedule(boss)
 
 

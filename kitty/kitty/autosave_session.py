@@ -2,6 +2,7 @@
 to ~/.kitty-sessions/last-autosave.kitty-session so `startup_session` can restore
 them after a reboot or crash."""
 import os
+import shlex
 from typing import Any
 
 from kitty.boss import Boss
@@ -19,6 +20,44 @@ def _is_plain_launch(boss: Boss) -> bool:
     return not (a.args or a.session or (a.cls and a.cls != 'kitty'))
 
 
+# coding agents: how to make them pick up where they left off (per working dir)
+def _resume_cmd(cmd: list[str]) -> list[str]:
+    exe = os.path.basename(cmd[0])
+    rest = cmd[1:]
+    if exe in ('claude', 'claude-code'):
+        if not any(a in ('-c', '--continue', '-r', '--resume') for a in rest):
+            return cmd + ['--continue']
+    elif exe == 'codex':
+        if 'resume' not in rest:
+            return [cmd[0], 'resume', '--last'] + rest
+    elif exe == 'opencode':
+        if not any(a in ('-c', '--continue', '-s', '--session') for a in rest):
+            return cmd + ['--continue']
+    elif exe == 'aider':
+        if '--restore-chat-history' not in rest:
+            return cmd + ['--restore-chat-history']
+    return cmd
+
+
+def _add_resume(line: str) -> str:
+    if not line.startswith('launch '):
+        return line
+    try:
+        toks = shlex.split(line)[1:]
+    except ValueError:
+        return line
+    i = 0
+    while i < len(toks) and (toks[i].startswith('--') or toks[i].startswith('kitty-unserialize-data=')):
+        i += 1
+    cmd = toks[i:]
+    if not cmd:
+        return line
+    new = _resume_cmd(cmd)
+    if new == cmd:
+        return line
+    return 'launch ' + shlex.join(toks[:i] + new)
+
+
 def _save(boss: Boss) -> None:
     if not _is_plain_launch(boss):
         return
@@ -30,6 +69,7 @@ def _save(boss: Boss) -> None:
     text = '\n'.join(boss.serialize_state_as_session(SESSION, opts))
     # never persist kitty's own UI overlays (config-error popups, etc.)
     text = '\n'.join(l for l in text.split('\n') if '__show_error__' not in l and 'KITTEN_RUNNING_AS_UI' not in l)
+    text = '\n'.join(_add_resume(l) for l in text.split('\n'))
     if 'launch' not in text:  # kitty is closing / nothing to save: keep last good snapshot
         return
     os.makedirs(os.path.dirname(SESSION), exist_ok=True)

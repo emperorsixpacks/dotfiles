@@ -1,6 +1,7 @@
 """Kitty global watcher: continuously snapshot all OS windows/tabs/windows
 to ~/.kitty-sessions/last-autosave.kitty-session so `startup_session` can restore
 them after a reboot or crash."""
+import json
 import os
 import shlex
 from typing import Any
@@ -39,6 +40,17 @@ def _resume_cmd(cmd: list[str]) -> list[str]:
     return cmd
 
 
+def _fix_cmd(cmd: list[str]) -> list[str]:
+    # An agent's MCP server child can be what kitty sees as the foreground
+    # process; the window is really the agent that spawned it.
+    if any('mcp-server' in a for a in cmd):
+        cmd = ['claude']
+    return _resume_cmd(cmd)
+
+
+_UD = 'kitty-unserialize-data='
+
+
 def _add_resume(line: str) -> str:
     if not line.startswith('launch '):
         return line
@@ -46,16 +58,39 @@ def _add_resume(line: str) -> str:
         toks = shlex.split(line)[1:]
     except ValueError:
         return line
+    changed = False
+    # 1) command kitty stored for shell-integration restart (the usual case)
+    for n, t in enumerate(toks):
+        if not t.startswith(_UD):
+            continue
+        try:
+            data = json.loads(t[len(_UD):])
+        except ValueError:
+            continue
+        cmd = data.get('cmd_at_shell_startup')
+        if not cmd:
+            continue
+        as_str = isinstance(cmd, str)
+        try:
+            parts = shlex.split(cmd) if as_str else list(cmd)
+        except ValueError:
+            continue
+        new = _fix_cmd(parts)
+        if new != parts:
+            data['cmd_at_shell_startup'] = shlex.join(new) if as_str else new
+            toks[n] = _UD + json.dumps(data)
+            changed = True
+    # 2) command given directly on the launch line
     i = 0
-    while i < len(toks) and (toks[i].startswith('--') or toks[i].startswith('kitty-unserialize-data=')):
+    while i < len(toks) and (toks[i].startswith('--') or toks[i].startswith(_UD)):
         i += 1
     cmd = toks[i:]
-    if not cmd:
-        return line
-    new = _resume_cmd(cmd)
-    if new == cmd:
-        return line
-    return 'launch ' + shlex.join(toks[:i] + new)
+    if cmd:
+        new = _fix_cmd(cmd)
+        if new != cmd:
+            toks[i:] = new
+            changed = True
+    return 'launch ' + shlex.join(toks) if changed else line
 
 
 def _save(boss: Boss) -> None:

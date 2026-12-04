@@ -8,15 +8,14 @@ return {
         -- Python
         null_ls.builtins.diagnostics.mypy,
 
-        -- C/C++
-        null_ls.builtins.diagnostics.cppcheck,
+        -- C/C++: diagnostics + clang-tidy come from clangd itself
 
         -- Go
         null_ls.builtins.diagnostics.golangci_lint,
 
         -- Solidity
         null_ls.builtins.diagnostics.solhint.with({
-          args = { '--config', '/home/adavid/.config/nvim/lua/plugins/.solhint.json', '$FILENAME' },
+          args = { '--config', vim.fn.stdpath('config') .. '/lua/plugins/.solhint.json', '$FILENAME' },
         }),
       },
     })

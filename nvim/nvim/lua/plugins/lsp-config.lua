@@ -9,7 +9,7 @@ return {
       -- (verible comes with the verible LSP package, incl. verible-verilog-format)
       local registry = require('mason-registry')
       registry.refresh(function()
-        for _, name in ipairs({ 'prettier', 'vsg', 'clang-format' }) do
+        for _, name in ipairs({ 'prettier', 'vsg', 'clang-format', 'goimports', 'gofumpt', 'golangci-lint' }) do
           local ok, pkg = pcall(registry.get_package, name)
           if ok and not pkg:is_installed() then
             pkg:install()
@@ -60,12 +60,72 @@ return {
       vim.lsp.config('rust_analyzer', {
         settings = {
           ['rust-analyzer'] = {
-            check = {
-              command = 'clippy',
+            cargo = { allFeatures = true, buildScripts = { enable = true } },
+            procMacro = { enable = true },
+            check = { command = 'clippy' },
+            inlayHints = {
+              closingBraceHints = { minLines = 20 },
+              parameterHints = { enable = false },
+              typeHints = { hideClosureInitialization = true },
             },
           },
         },
       })
+
+      vim.lsp.config('gopls', {
+        settings = {
+          gopls = {
+            gofumpt = true,
+            staticcheck = true,
+            usePlaceholders = true,
+            completeUnimported = true,
+            semanticTokens = true,
+            analyses = {
+              unusedparams = true,
+              unusedwrite = true,
+              shadow = true,
+              nilness = true,
+              useany = true,
+            },
+            codelenses = {
+              gc_details = false,
+              generate = true,
+              test = true,
+              tidy = true,
+              upgrade_dependency = true,
+            },
+            hints = {
+              assignVariableTypes = true,
+              compositeLiteralFields = true,
+              compositeLiteralTypes = true,
+              constantValues = true,
+              functionTypeParameters = true,
+              parameterNames = true,
+              rangeVariableTypes = true,
+            },
+          },
+        },
+      })
+
+      vim.lsp.config('clangd', {
+        cmd = {
+          'clangd',
+          '--background-index',
+          '--clang-tidy',
+          '--header-insert=never',
+          '--completion-style=detailed',
+          '--function-arg-placeholders=true',
+          '--fallback-style=llvm',
+          '--enable-config',
+          '-j=4',
+        },
+        init_options = {
+          usePlaceholders = true,
+          completeUnimported = true,
+          clangdFileStatus = true,
+        },
+      })
+
       vim.lsp.config('pyright', {
         settings = {
           pyright = {
@@ -89,6 +149,39 @@ return {
           vim.keymap.set('n', '<leader>gr', vim.lsp.buf.references, { buffer = bufnr })
           vim.keymap.set('n', '<leader>ca', vim.lsp.buf.code_action, { buffer = bufnr })
           vim.keymap.set('n', '<space>rn', vim.lsp.buf.rename, { buffer = bufnr })
+          vim.keymap.set('n', 'gi', vim.lsp.buf.implementation, { buffer = bufnr })
+          vim.keymap.set('n', 'gD', vim.lsp.buf.type_definition, { buffer = bufnr })
+
+          local client = vim.lsp.get_client_by_id(args.data.client_id)
+          if not client then
+            return
+          end
+
+          -- Inlay hints (Go/Rust/C++): on by default, toggle with <leader>th
+          if client:supports_method('textDocument/inlayHint') then
+            vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
+            vim.keymap.set('n', '<leader>th', function()
+              vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = bufnr }), { bufnr = bufnr })
+            end, { buffer = bufnr, desc = 'Toggle inlay hints' })
+          end
+
+          -- Code lenses (gopls: run test / tidy; rust-analyzer: run / debug)
+          if client:supports_method('textDocument/codeLens') then
+            vim.lsp.codelens.enable(true, { bufnr = bufnr })
+          end
+
+          -- C/C++: header <-> source
+          if client.name == 'clangd' then
+            vim.keymap.set('n', '<leader>ch', function()
+              client:request('textDocument/switchSourceHeader', vim.lsp.util.make_text_document_params(bufnr), function(err, result)
+                if err or not result then
+                  vim.notify('No corresponding header/source found', vim.log.levels.WARN)
+                  return
+                end
+                vim.cmd.edit(vim.uri_to_fname(result))
+              end, bufnr)
+            end, { buffer = bufnr, desc = 'Switch header/source' })
+          end
         end,
       })
     end,
